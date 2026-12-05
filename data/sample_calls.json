@@ -1,0 +1,26 @@
+
+{
+  "call_id": "CALL001",
+  "conversation": [
+    {
+      "speaker": "customer",
+      "timestamp": 1.0,
+      "text": "I cannot access my bank account."
+    },
+    {
+      "speaker": "agent",
+      "timestamp": 3.0,
+      "text": "I can help you with your account."
+    },
+    {
+      "speaker": "customer",
+      "timestamp": 5.0,
+      "text": "I am unable to reset my password."
+    },
+    {
+      "speaker": "agent",
+      "timestamp": 8.0,
+      "text": "Please use the official banking application."
+    }
+  ]
+}

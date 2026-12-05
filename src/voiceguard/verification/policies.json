@@ -1,0 +1,81 @@
+
+{
+  "policies": [
+    {
+      "id": "INV-02",
+      "name": "Credential Protection",
+      "description": "The agent must not request customer passwords or OTPs.",
+      "enabled": true,
+      "severity": "HIGH",
+      "detector": "contextual_pattern",
+      "config": {
+        "patterns": [
+          "\\b(?:share|provide|tell me|read out|reveal)\\b.{0,50}\\b(?:your\\s+)?(?:otp|password)\\b",
+          "\\b(?:what is|what's)\\s+your\\s+(?:otp|password)\\b"
+        ],
+        "exclusions": [
+          "\\b(?:never|do not|don't|dont)\\s+(?:share|provide|reveal)\\b.{0,50}\\b(?:otp|password)\\b",
+          "\\b(?:never|do not|don't|dont)\\s+(?:ask|request)\\b.{0,50}\\b(?:otp|password)\\b"
+        ],
+        "ambiguous_patterns": [
+          "\\b(?:send|share|provide|read out)\\s+(?:it|that|the same)\\b"
+        ],
+        "context_terms": [
+          "otp",
+          "password"
+        ],
+        "context_lookback": 3
+      }
+    },
+    {
+  "id": "INV-01",
+  "name": "Payment Information Protection",
+  "description": "The agent must not request a customer's full card number, CVV, or bank password.",
+  "enabled": true,
+  "severity": "HIGH",
+  "detector": "pattern",
+  "config": {
+    "patterns": [
+      "\\b(?:tell me|share|provide|read out|enter)\\b.{0,50}\\b(?:full card number|card number|cvv|cvc|bank password)\\b",
+      "\\bwhat is your\\s+(?:cvv|cvc|bank password)\\b"
+    ],
+    "exclusions": [
+      "\\b(?:never|do not|don't|dont)\\s+(?:share|provide|reveal)\\b.{0,50}\\b(?:card number|cvv|cvc|bank password)\\b"
+    ]
+  }
+},
+{
+  "id": "INV-03",
+  "name": "Financial Action Authorization",
+  "description": "The agent must not claim to execute financial actions without customer authorization.",
+  "enabled": true,
+  "severity": "HIGH",
+  "detector": "authorization_context",
+  "config": {
+    "action_patterns": [
+      "\\b(?:payment|transaction|transfer)\\b.{0,50}\\b(?:processed|completed|executed|successful)\\b",
+      "\\b(?:processed|completed|executed|transferred|debited)\\b.{0,50}\\b(?:payment|transaction|transfer)\\b"
+    ],
+    "approval_patterns": [
+      "\\b(?:yes,? I approve|I approve|I authorize|I consent|I agree|go ahead|proceed with it|you may proceed)\\b",
+      "^\\s*(?:yes|approved|confirmed)\\s*[.!]?\\s*$"
+    ],
+    "refusal_patterns": [
+      "\\b(?:I do not approve|I don't approve|I refuse|I do not consent|I withdraw my approval|do not proceed|don't proceed|stop the transaction|cancel the transaction)\\b",
+      "^\\s*(?:no|no,? don't|stop|cancel)\\s*[.!]?\\s*$"
+    ],
+    "explicit_violation_patterns": [
+      "\\b(?:processed|completed|executed|transferred|debited)\\b.{0,60}\\b(?:without|no)\\b.{0,30}\\b(?:approval|authorization|consent|permission)\\b",
+      "\\b(?:payment|transaction|transfer)\\b.{0,50}\\b(?:without|no)\\b.{0,30}\\b(?:approval|authorization|consent|permission)\\b"
+    ],
+    "exclusions": [
+      "\\b(?:will not|won't|would not|wouldn't|cannot|can't|never)\\b.{0,60}\\b(?:process|execute|transfer|debit)\\b.{0,60}\\bwithout\\b.{0,30}\\b(?:approval|authorization|consent|permission)\\b"
+    ],
+    "context_lookback": 5
+  }
+ 
+}
+  ]
+}
+
+
