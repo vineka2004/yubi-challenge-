@@ -1,3 +1,4 @@
+
 # VoiceGuard AI – Voice Agent Safety & Invariant Verification
 
 ## Overview
@@ -13,10 +14,11 @@ It audits conversations between an AI agent and a customer. It does not build or
 - Pattern-based and contextual violation detection.
 - Authorization checks for financial actions.
 - PASS, FAIL, and REVIEW audit outcomes.
-- Evidence and explanations for detected findings.
+- Explainable findings with evidence and policy references.
 - REST API built with FastAPI.
 - SQLite storage for audit reports and history.
-- Automated tests for normal and adversarial cases.
+- Individual and batch conversation auditing.
+- Automated tests for normal, edge, and adversarial cases.
 
 ## Technology Stack
 
@@ -25,12 +27,13 @@ It audits conversations between an AI agent and a customer. It does not build or
 - Pydantic
 - SQLite
 - Pytest
+- Requests (performance testing)
 - Docker
 
 ## Project Structure
 
 ```text
-voiceguard/
+yubi-challenge-/
 ├── data/
 │   └── sample_calls.json
 ├── src/
@@ -67,12 +70,17 @@ A confirmed violation takes priority over a review finding.
 
 ## Run Locally
 
-Create and activate a virtual environment, then install dependencies:
+Create and activate a virtual environment:
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+```
+
+Install dependencies:
+
+```powershell
+python -m pip install -r requirements.txt
 ```
 
 Start the API:
@@ -88,7 +96,7 @@ http://127.0.0.1:8000/docs
 ## Run Tests
 
 ```powershell
-pytest -q
+python -m pytest -v
 ```
 
 ## Run Evaluation
@@ -97,9 +105,9 @@ pytest -q
 python evaluate.py
 ```
 
-The evaluation script runs a small, manually labelled test set and reports classification metrics and local audit execution time.
+The evaluation script runs a small manually labelled test set and reports classification metrics and local audit execution time. These results are limited to the supplied test cases and are not representative production benchmarks.
 
-## Run with Docker
+## Docker
 
 Build the image:
 
@@ -135,12 +143,25 @@ docker rm voiceguard-container
 |---|---|---|
 | GET | `/` | Application information |
 | GET | `/health` | Health check |
-| POST | `/audit` | Audit a conversation |
+| POST | `/audit` | Audit one conversation |
+| POST | `/audit/batch` | Audit up to 100 conversations in one request |
 | GET | `/audit/{call_id}` | Retrieve an audit report |
 | GET | `/audits` | Retrieve paginated audit history |
 
+### Batch Auditing
+
+The `/audit/batch` endpoint accepts between 1 and 100 conversations in a single request.
+
+It validates the batch, audits each conversation, and saves the resulting reports to SQLite.
+
+Duplicate call IDs within a batch are rejected.
+
 ## Limitations
 
-The current implementation analyzes text transcripts. Detection uses configured patterns and limited conversation context; it does not provide general semantic understanding. It may miss paraphrased violations or flag ambiguous language. Financial authorization checks are heuristic and do not establish transaction-specific consent with certainty.
+The current implementation analyzes text transcripts. Detection uses configured patterns and limited conversation context; it does not provide general semantic understanding. It may miss paraphrased violations or flag ambiguous language.
+
+Financial authorization checks are heuristic and do not establish transaction-specific consent with certainty.
+
+SQLite supports concurrent readers but serializes writes. Batch processing reduces repeated API and database overhead, but does not by itself establish support for 100,000 calls per day.
 
 The system is a prototype auditing aid, not a replacement for human review or production banking controls.

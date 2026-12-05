@@ -1,0 +1,6 @@
+
+services:
+  evaluator:
+    build: .
+    image: voiceguard-ai
+    command: ["python", "evaluate.py"]

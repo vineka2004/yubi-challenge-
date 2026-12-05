@@ -1,11 +1,12 @@
 
 from fastapi import FastAPI, HTTPException,Query
 
-from .models import ConversationRequest
+from .models import ConversationRequest,BatchAuditRequest
 from .verification.policy_engine import PolicyEngine
 from .database import (
     initialize_database,
     save_audit_report,
+    save_audit_reports,
     get_audit_report,
     get_audit_reports
 )
@@ -47,6 +48,25 @@ def audit_conversation(request: ConversationRequest):
     save_audit_report(report)
 
     return report
+
+
+
+@app.post("/audit/batch")
+def audit_batch(request: BatchAuditRequest):
+    reports = []
+
+    for conversation in request.conversations:
+        report = engine.audit(conversation)
+        reports.append(report)
+
+    save_audit_reports(reports)
+
+    return {
+        "message": "Batch audit completed",
+        "total_calls": len(reports),
+        "reports": reports
+    }
+
 
 
 @app.get("/audit/{call_id}")

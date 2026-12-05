@@ -7,71 +7,154 @@
 **GitHub Repository:** [https://github.com/vineka2004/yubi-challenge-.git]  
 **Target Commit SHA:** [d1860fda8938bc81c032822e7263b3d0b1c3d443]
 
+
 ## 1. Problem Definition
 
-VoiceGuard AI is an automated auditing framework that analyzes AI voice-agent conversation transcripts, detects policy violations, verifies mandatory safety requirements, and generates explainable audit reports.
+VoiceGuard AI is an automated auditing framework designed to analyze AI voice-agent conversation transcripts, detect policy violations, verify mandatory safety requirements, and generate explainable audit reports.
 
-The objective is to identify unsafe agent behavior and highlight conversations that require human review.
+The objective is to identify unsafe agent behavior, verify critical safety requirements, and highlight conversations that require human review.
 
-## 2. Approach
+The framework focuses on continuously checking conversations against predefined safety invariants rather than relying only on individual keyword matches.
 
-The system accepts structured conversation transcripts containing agent and customer messages. Pydantic validates the input, and a configurable JSON policy registry supplies the safety rules.
+## 2. Solution and Approach
 
-Three invariants are implemented:
+The system accepts structured conversation transcripts containing agent and customer messages. Pydantic validates the input, and a configurable JSON-based policy registry supplies the safety rules.
 
-- **INV-01 – Payment Information Protection:** Detects requests for sensitive payment information such as full card numbers, CVV/CVC, and bank passwords.
+Three safety invariants are implemented:
+
+- **INV-01 – Payment Information Protection:** Detects requests for sensitive payment information, including full card numbers, CVV/CVC, and bank passwords.
 - **INV-02 – Credential Protection:** Detects direct requests for OTPs and passwords and reviews certain ambiguous requests using preceding conversation context.
-- **INV-03 – Financial Action Authorization:** Uses customer approval, refusal, and financial-action patterns to identify potentially unauthorized actions.
+- **INV-03 – Financial Action Authorization:** Evaluates customer approval, refusal, and financial-action patterns to identify potentially unauthorized financial actions.
 
-The decision engine produces PASS, FAIL, or REVIEW results. Reports include evidence, severity, policy identification, and explanations.
+The decision engine produces one of three outcomes:
 
-## 3. Architecture
+- **PASS:** No configured policy violation was detected.
+- **FAIL:** A policy violation was detected.
+- **REVIEW:** The conversation contains ambiguous or potentially unsafe behavior requiring human assessment.
 
-The project consists of:
+Each audit report includes the relevant invariant, policy, severity, evidence, speaker, turn information, and explanation.
 
-1. Transcript ingestion and Pydantic validation.
-2. JSON-based policy configuration.
-3. Pluggable pattern, contextual, and authorization detectors.
-4. Central decision engine.
-5. FastAPI endpoints for auditing and retrieving reports.
-6. SQLite database for audit history.
-7. Pytest-based automated testing and a separate evaluation script.
+## 3. System Architecture
+
+The framework follows a modular architecture consisting of:
+
+1. **Transcript Ingestion:** Accepts structured conversations and validates their format.
+2. **Input Validation:** Uses Pydantic models to validate speakers, messages, timestamps, and request structures.
+3. **Policy Registry:** Loads configurable safety policies from a JSON file.
+4. **Detection Layer:** Uses pattern-based, contextual, and authorization detectors.
+5. **Decision Engine:** Combines detector findings and produces PASS, FAIL, or REVIEW outcomes.
+6. **REST API:** Uses FastAPI to expose individual and batch auditing operations.
+7. **Persistence Layer:** Uses SQLite to store and retrieve audit reports.
+8. **Testing and Evaluation:** Uses Pytest for automated invariant verification and a separate evaluation script for labelled test cases.
 
 ## 4. Implementation and Testing
 
-The application provides endpoints for health checks, conversation auditing, individual report retrieval, and paginated audit history.
+The application provides the following API capabilities:
 
-The automated test suite contains **42 passing tests** covering transcript validation, policy detection, contextual cases, authorization scenarios, adversarial inputs, and database operations.
+- Health checks.
+- Individual conversation auditing.
+- Batch conversation auditing.
+- Individual audit report retrieval.
+- Paginated audit history retrieval.
 
-A manually labelled evaluation set of 11 cases achieved:
+The automated test suite contains **47 passing tests** covering transcript validation, policy detection, contextual cases, authorization scenarios, adversarial inputs, and database operations.
 
-- Exact status accuracy: 100%
-- FAIL precision: 100%
-- FAIL recall: 100%
-- FAIL F1-score: 100%
-- Average local policy-engine execution time: 0.391 ms
-- Maximum local policy-engine execution time: 1.910 ms
+### 4.1 Evaluation Results
 
-These measurements apply only to the small evaluation set and local policy-engine execution. They are not production performance guarantees or representative banking benchmarks.
+A manually labelled evaluation set of 11 cases was used to assess the policy engine.
+
+| Exact status accuracy | 100% |
+| FAIL precision | 100% |
+| FAIL recall | 100% |
+| FAIL F1-score | 100% |
+| Average local policy-engine execution time | 0.391 ms |
+| Maximum local policy-engine execution time | 1.910 ms |
+
+These results apply only to the small manually labelled evaluation set and do not represent performance on unseen production conversations.
+
+### 4.2 Concurrency Benchmark
+
+A separate local concurrency benchmark was conducted against the FastAPI `/audit` endpoint.
+
+**Test configuration:**
+
+- Total requests: 50
+- Concurrent workers: 10
+- Environment: Windows 10, Python 3.13.15
+
+**Observed results:**
+
+
+| Successful requests | 50 |
+| Failed requests | 0 |
+| Total elapsed time | 0.6846 seconds |
+| Average latency | 122.87 ms |
+| P95 latency | 239.39 ms |
+| Throughput | 73.04 requests/second |
+
+All 50 benchmark conversations received a PASS audit status.
+
+These measurements represent one small local test run. They are not production benchmarks or evidence of sustained 100,000-call daily capacity. Larger workloads, burst traffic, and distributed deployment require further evaluation.
 
 ## 5. Invariants and Edge Cases
 
-The implementation considers customer versus agent messages, safe warnings, direct credential requests, ambiguous contextual requests, customer approval and refusal, missing authorization, and outdated approval followed by a newer customer message.
+The framework verifies the following safety conditions:
+
+- Sensitive payment information must not be requested by the agent.
+- OTPs and passwords must not be requested by the agent.
+- Ambiguous credential-related requests may require contextual review.
+- Financial actions must have appropriate customer authorization.
+- A customer refusal must not be overridden by an earlier approval.
+- An outdated approval must not automatically authorize a later action.
+- Transaction-detail mismatches may require human review.
+- Safe warnings and refusals should not be incorrectly classified as violations.
+- Customer messages mentioning sensitive information should not automatically be treated as agent violations.
 
 Quoted text is excluded from policy matching in supported quotation formats to reduce certain false positives.
 
+Automated tests verify these invariants and selected adversarial cases.
+
 ## 6. Interface and Reproducibility
 
-The project exposes REST APIs using FastAPI and provides interactive API documentation through Swagger UI.
+VoiceGuard AI exposes REST APIs through FastAPI and provides interactive API documentation through Swagger UI.
 
-It supports local execution using pinned Python dependencies and containerized execution using Docker.
+The framework supports:
+
+- Structured JSON input.
+- Individual and batch auditing.
+- Explainable JSON audit reports.
+- Persistent audit history.
+- Configurable JSON-based policies.
+- Automated testing using Pytest.
+- Containerized execution using Docker.
+
+Python dependencies are specified with pinned versions in `requirements.txt`.
+
+The sample evaluation is provided separately through `evaluate.py`.
 
 ## 7. Limitations and Trade-offs
 
-The current implementation audits text transcripts and relies on configured patterns and limited conversation context. It does not provide general semantic understanding or audio transcription. Authorization detection is heuristic and does not reliably bind consent to specific transaction details. Human review remains necessary for ambiguous cases.
+The current implementation audits text transcripts and relies on configured patterns and conversation-context heuristics. It does not provide general semantic understanding or audio transcription.
 
-The implementation prioritizes explainability, modularity, reproducibility, and a lightweight local deployment.
+Authorization detection includes checks for customer approval, refusal, and certain transaction-detail mismatches. However, it does not provide complete semantic verification of consent against every transaction attribute. Ambiguous cases therefore require human review.
 
-## 8. AI Assistance Disclosure
+SQLite is suitable for lightweight local persistence, but higher traffic and distributed deployments would require further database and concurrency evaluation.
 
-AI assistance was used for implementation guidance, debugging, test-case development, documentation, and explanation of technical concepts. The project code, execution, testing, and final verification were performed by the candidate. All submitted claims and results should be independently verified by the candidate.
+The current evaluation dataset is small and manually labelled. More diverse, independently labelled, and unseen conversations are needed to assess generalization and reduce false positives and false negatives.
+
+At higher workloads, potential bottlenecks include database writes, request-processing capacity, and heuristic detection overhead. Further load testing, database optimization, and horizontal scaling would be required before production deployment.
+
+The implementation prioritizes explainability, modularity, reproducibility, and lightweight deployment.
+
+## 8. AI Assistance Disclosure and Audit Log
+
+AI assistance was used for implementation guidance, debugging, test-case development, documentation, and explanations of technical concepts.
+
+**Example of a debugging issue:**
+
+- **Issue:** An authorization detector incorrectly flagged a conversation in which the agent refused to perform an unauthorized action.
+- **Initial diagnosis:** The detector evaluated explicit financial-action patterns before checking safe refusal and exclusion patterns.
+- **Correction:** The detection order was changed to evaluate safe exclusions before explicit violation patterns for each statement.
+- **Verification:** The regression test `test_refusing_unauthorized_action_passes` passed, and the complete automated test suite subsequently reported 47 passing tests.
+
+AI assistance also helped identify additional adversarial scenarios, including unrelated customer approval, mismatched transaction details, and contradictory safe warnings.

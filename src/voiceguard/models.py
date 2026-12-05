@@ -56,3 +56,28 @@ class ConversationRequest(BaseModel):
             raise ValueError("Conversation timestamps must be chronological")
 
         return self
+
+
+
+
+
+class BatchAuditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversations: list[ConversationRequest] = Field(
+        min_length=1,
+        max_length=100,
+        description="Between 1 and 100 calls per batch"
+    )
+
+    @model_validator(mode="after")
+    def validate_unique_call_ids(self):
+        call_ids = [
+            conversation.call_id
+            for conversation in self.conversations
+        ]
+
+        if len(call_ids) != len(set(call_ids)):
+            raise ValueError("Duplicate call IDs are not allowed")
+
+        return self
